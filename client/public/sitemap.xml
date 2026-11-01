@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Replace https://www.example.org with the organisation's real domain before launch. -->
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+  <url><loc>https://www.example.org/</loc></url>
+  <url><loc>https://www.example.org/about</loc></url>
+  <url><loc>https://www.example.org/vision-and-mission</loc></url>
+  <url><loc>https://www.example.org/beliefs</loc></url>
+  <url><loc>https://www.example.org/communities</loc></url>
+  <url><loc>https://www.example.org/network</loc></url>
+  <url><loc>https://www.example.org/resources</loc></url>
+  <url><loc>https://www.example.org/contact</loc></url>
+  <url><loc>https://www.example.org/privacy-policy</loc></url>
+  <url><loc>https://www.example.org/terms</loc></url>
+  <url><loc>https://www.example.org/community-guidelines</loc></url>
+  <url><loc>https://www.example.org/cookie-policy</loc></url>
+</urlset>

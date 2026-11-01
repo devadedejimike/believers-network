@@ -1,0 +1,11 @@
+{
+  "name": "believers-network",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Command shortcuts for the client and server apps. Each app keeps its own dependencies in client/ and server/.",
+  "scripts": {
+    "build": "npm run build:client && npm run build:server",
+    "build:client": "cd client && npm run build",
+    "build:server": "cd server && npm run build"
+  }
+}

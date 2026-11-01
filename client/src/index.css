@@ -1,0 +1,105 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/*
+ * Colour tokens. Values are RGB triplets so Tailwind can apply opacity modifiers.
+ * The "dark" class on <html> swaps every token. Brand colours follow the spec palette.
+ */
+:root {
+  --canvas: 246 245 239;
+  --surface: 255 255 255;
+  --surface-muted: 230 234 230;
+  --ink: 36 51 46;
+  --ink-muted: 91 107 100;
+  --line: 213 220 214;
+  --brand-green: 23 107 85;
+  --brand-green-strong: 18 82 68;
+  --brand-gold: 213 173 97;
+  --on-brand: 255 255 255;
+  color-scheme: light;
+}
+
+.dark {
+  --canvas: 16 28 24;
+  --surface: 27 43 36;
+  --surface-muted: 36 55 47;
+  --ink: 241 244 241;
+  --ink-muted: 167 180 172;
+  --line: 46 68 57;
+  --brand-green: 101 196 161;
+  --brand-green-strong: 133 215 189;
+  --brand-gold: 213 173 97;
+  --on-brand: 16 28 24;
+  color-scheme: dark;
+}
+
+@layer base {
+  html {
+    scroll-behavior: smooth;
+  }
+
+  body {
+    font-family: Inter, system-ui, sans-serif;
+    line-height: 1.5;
+  }
+
+  h1,
+  h2,
+  h3,
+  h4 {
+    line-height: 1.2;
+    letter-spacing: -0.01em;
+  }
+
+  :focus-visible {
+    outline: 3px solid rgb(var(--brand-gold));
+    outline-offset: 3px;
+    border-radius: 6px;
+  }
+}
+
+@keyframes shimmer {
+  0% {
+    background-position: -400px 0;
+  }
+  100% {
+    background-position: 400px 0;
+  }
+}
+
+@layer components {
+  .shimmer-block {
+    background: linear-gradient(
+      90deg,
+      rgb(var(--surface-muted)) 0%,
+      rgb(var(--line)) 50%,
+      rgb(var(--surface-muted)) 100%
+    );
+    background-size: 800px 100%;
+    animation: shimmer 1.6s linear infinite;
+  }
+}
+
+/*
+ * Users who prefer reduced motion get instant transitions and no looping animation.
+ * Skeletons remain visible as static blocks, so loading is still communicated.
+ */
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+
+  .shimmer-block {
+    animation: none;
+  }
+}

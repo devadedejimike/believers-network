@@ -1,0 +1,7 @@
+# Public pages are indexable. Member areas must never be indexed.
+User-agent: *
+Allow: /
+Disallow: /api/
+Disallow: /app/
+
+Sitemap: https://www.example.org/sitemap.xml

@@ -1,0 +1,14 @@
+{
+  "name": "BELIEVERS NETWORK",
+  "short_name": "Believers",
+  "description": "Manifesting the Sons of God. A Christ-centred global community for believers.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#F6F5EF",
+  "theme_color": "#176B55",
+  "icons": [
+    { "src": "/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" },
+    { "src": "/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "maskable" }
+  ]
+}

@@ -1,0 +1,166 @@
+// Prisma schema for BELIEVERS NETWORK.
+// Phase 1 defines the foundation tables: accounts and profiles, consent records,
+// privacy requests, the audit trail and public contact submissions.
+// Organisation, governance, social and messaging models are added in their own phases.
+// After editing this file, create a migration with `npm run prisma:migrate:dev`
+// against a development database, and deploy migrations with `npm run prisma:migrate:deploy`.
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+/// Lifecycle state of a member account. Only ACTIVE accounts may use member features.
+enum UserStatus {
+  PENDING_VERIFICATION
+  ACTIVE
+  SUSPENDED
+  DELETED
+}
+
+/// Who can see a member's profile. Defaults to members only, so public exposure is opt-in.
+enum ProfileVisibility {
+  PUBLIC
+  MEMBERS_ONLY
+  PRIVATE
+}
+
+/// Consent types the member can grant or withdraw. Each change is kept as a ConsentRecord.
+enum ConsentType {
+  TERMS
+  PRIVACY
+  COMMUNITY_GUIDELINES
+  MARKETING
+}
+
+/// Kinds of data-rights requests a member can make under the privacy policy.
+enum PrivacyRequestType {
+  ACCESS
+  EXPORT
+  CORRECTION
+  DELETION
+  RESTRICTION
+  OBJECTION
+}
+
+enum PrivacyRequestStatus {
+  RECEIVED
+  IN_PROGRESS
+  COMPLETED
+  REJECTED
+}
+
+/// Topics a visitor can choose on the public contact form.
+enum ContactTopic {
+  JOIN
+  GENERAL
+  PARTNERSHIP
+  PRIVACY
+}
+
+enum ContactStatus {
+  NEW
+  REVIEWED
+  CLOSED
+}
+
+/// A member's global account. One account per person; communities are attached later.
+model User {
+  id              String     @id @default(uuid()) @db.Uuid
+  email           String     @unique @db.VarChar(254)
+  status          UserStatus @default(PENDING_VERIFICATION)
+  emailVerifiedAt DateTime?  @db.Timestamptz(6)
+  createdAt       DateTime   @default(now()) @db.Timestamptz(6)
+  updatedAt       DateTime   @updatedAt @db.Timestamptz(6)
+
+  profile         Profile?
+  consents        ConsentRecord[]
+  privacyRequests PrivacyRequest[]
+  auditLogs       AuditLog[]
+
+  @@index([status])
+}
+
+/// Public-facing details of a member. Each user has at most one profile.
+model Profile {
+  id          String            @id @default(uuid()) @db.Uuid
+  userId      String            @unique @db.Uuid
+  username    String            @unique @db.VarChar(30)
+  displayName String            @db.VarChar(120)
+  biography   String?           @db.VarChar(1000)
+  location    String?           @db.VarChar(120)
+  avatarUrl   String?           @db.VarChar(500)
+  coverUrl    String?           @db.VarChar(500)
+  visibility  ProfileVisibility @default(MEMBERS_ONLY)
+  createdAt   DateTime          @default(now()) @db.Timestamptz(6)
+  updatedAt   DateTime          @updatedAt @db.Timestamptz(6)
+
+  // Removing the account removes its profile.
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+/// A single consent decision. Records are appended, never edited, so the history is preserved.
+model ConsentRecord {
+  id            String      @id @default(uuid()) @db.Uuid
+  userId        String      @db.Uuid
+  type          ConsentType
+  granted       Boolean
+  policyVersion String      @db.VarChar(20)
+  recordedAt    DateTime    @default(now()) @db.Timestamptz(6)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, type, recordedAt])
+}
+
+/// A data-rights request. The request is kept even if the account is later deleted,
+/// so the organisation can show how the request was handled.
+model PrivacyRequest {
+  id          String               @id @default(uuid()) @db.Uuid
+  userId      String?              @db.Uuid
+  type        PrivacyRequestType
+  status      PrivacyRequestStatus @default(RECEIVED)
+  details     String?              @db.VarChar(2000)
+  requestedAt DateTime             @default(now()) @db.Timestamptz(6)
+  completedAt DateTime?            @db.Timestamptz(6)
+
+  user User? @relation(fields: [userId], references: [id], onDelete: SetNull)
+
+  @@index([status, requestedAt])
+}
+
+/// Append-only trail of sensitive actions. Entries are never edited or deleted by the application.
+model AuditLog {
+  id         String   @id @default(uuid()) @db.Uuid
+  actorId    String?  @db.Uuid
+  action     String   @db.VarChar(100)
+  entityType String   @db.VarChar(60)
+  entityId   String?  @db.VarChar(64)
+  metadata   Json?
+  createdAt  DateTime @default(now()) @db.Timestamptz(6)
+
+  // The log entry survives if the acting account is removed; only the link is cleared.
+  actor User? @relation(fields: [actorId], references: [id], onDelete: SetNull)
+
+  @@index([actorId, createdAt])
+  @@index([entityType, entityId])
+}
+
+/// A message sent through the public contact form. Only the minimum needed to reply is stored.
+model ContactSubmission {
+  id               String        @id @default(uuid()) @db.Uuid
+  name             String        @db.VarChar(120)
+  email            String        @db.VarChar(254)
+  topic            ContactTopic
+  message          String        @db.VarChar(2000)
+  privacyConsentAt DateTime      @db.Timestamptz(6)
+  status           ContactStatus @default(NEW)
+  createdAt        DateTime      @default(now()) @db.Timestamptz(6)
+  updatedAt        DateTime      @updatedAt @db.Timestamptz(6)
+
+  @@index([status, createdAt])
+}
