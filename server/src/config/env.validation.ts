@@ -1,9 +1,20 @@
 import { Transform, plainToInstance } from 'class-transformer';
-import { IsBoolean, IsInt, IsIn, IsString, Matches, Max, Min, validateSync } from 'class-validator';
+import {
+  IsBoolean,
+  IsIn,
+  IsInt,
+  IsOptional,
+  IsString,
+  Matches,
+  Max,
+  MinLength,
+  Min,
+  validateSync,
+} from 'class-validator';
 
 /**
- * Environment variables the API needs at startup. Values come from the process
- * environment or a local .env file (see server/.env.example).
+ * Environment variables the API needs. Values come from the process environment
+ * or a local .env file (see server/.env.example). Secrets are never written into code.
  */
 class EnvironmentVariables {
   @IsIn(['development', 'test', 'production'])
@@ -27,6 +38,64 @@ class EnvironmentVariables {
   @IsBoolean()
   @Transform(({ value }) => value === true || value === 'true')
   TRUST_PROXY!: boolean;
+
+  /** Public address of the frontend. Used to build links in emails. */
+  @IsString()
+  @Matches(/^https?:\/\//, { message: 'APP_PUBLIC_URL must start with http:// or https://' })
+  APP_PUBLIC_URL!: string;
+
+  /** Signing key for access tokens. Must be long and random; it is never sent to the browser. */
+  @IsString()
+  @MinLength(32, { message: 'JWT_ACCESS_SECRET must be at least 32 characters' })
+  JWT_ACCESS_SECRET!: string;
+
+  @IsOptional()
+  @IsInt()
+  @Min(60)
+  @Max(3600)
+  @Transform(({ value }) => (value === undefined || value === '' ? undefined : Number(value)))
+  ACCESS_TOKEN_TTL_SECONDS?: number;
+
+  @IsOptional()
+  @IsInt()
+  @Min(1)
+  @Max(90)
+  @Transform(({ value }) => (value === undefined || value === '' ? undefined : Number(value)))
+  REFRESH_TOKEN_TTL_DAYS?: number;
+
+  @IsOptional()
+  @IsInt()
+  @Min(1)
+  @Max(168)
+  @Transform(({ value }) => (value === undefined || value === '' ? undefined : Number(value)))
+  EMAIL_VERIFICATION_TTL_HOURS?: number;
+
+  @IsOptional()
+  @IsInt()
+  @Min(5)
+  @Max(1440)
+  @Transform(({ value }) => (value === undefined || value === '' ? undefined : Number(value)))
+  PASSWORD_RESET_TTL_MINUTES?: number;
+
+  /** SameSite policy for the refresh cookie. Use "none" only when frontend and API are on different sites. */
+  @IsOptional()
+  @IsIn(['strict', 'lax', 'none'])
+  REFRESH_COOKIE_SAME_SITE?: 'strict' | 'lax' | 'none';
+
+  /** Email delivery provider. Leave empty until a provider account is configured. */
+  @IsOptional()
+  @IsIn(['resend'])
+  EMAIL_PROVIDER?: 'resend';
+
+  /** API key for the email provider. Server-only; never exposed to the frontend. */
+  @IsOptional()
+  @IsString()
+  EMAIL_API_KEY?: string;
+
+  /** Sender address shown on outgoing emails, for example "BELIEVERS NETWORK <no-reply@example.org>". */
+  @IsOptional()
+  @IsString()
+  EMAIL_FROM?: string;
 }
 
 /**

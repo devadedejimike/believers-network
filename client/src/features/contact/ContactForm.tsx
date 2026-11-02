@@ -3,6 +3,7 @@ import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { CheckCircle2, AlertTriangle } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
+import { inputClass } from '@/components/ui/formStyles';
 import { cn } from '@/lib/cn';
 import {
   CONTACT_TOPICS,
@@ -15,9 +16,6 @@ interface ContactFormProps {
   /** Topic value pre-selected from the URL, for example from the "Join the Network" buttons. */
   initialTopic?: string;
 }
-
-const inputClass =
-  'mt-2 w-full rounded-xl border border-line bg-canvas px-4 py-3 text-sm text-ink placeholder:text-ink-muted/70 transition-colors duration-200 focus:border-brand-green focus:outline-none focus:ring-2 focus:ring-brand-green/30 aria-[invalid=true]:border-red-600';
 
 /**
  * Contact form with client-side validation, a duplicate-submit guard and clear

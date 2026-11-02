@@ -6,6 +6,7 @@ import { validateEnvironment } from './config/env.validation';
 import { PrismaModule } from './prisma/prisma.module';
 import { HealthModule } from './health/health.module';
 import { ContactModule } from './contact/contact.module';
+import { AuthModule } from './auth/auth.module';
 
 /**
  * Root module. Loads and validates configuration, sets the default rate limit
@@ -24,6 +25,7 @@ import { ContactModule } from './contact/contact.module';
     PrismaModule,
     HealthModule,
     ContactModule,
+    AuthModule,
   ],
   providers: [
     {

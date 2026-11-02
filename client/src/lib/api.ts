@@ -25,6 +25,25 @@ export class ApiError extends Error {
 }
 
 /**
+ * Reads the plain-language message the server attaches to business errors (for example
+ * "Email or password is incorrect."). Validation errors carry a list of technical messages,
+ * so only string messages are shown.
+ */
+async function readServerMessage(response: Response): Promise<string | null> {
+  try {
+    const body = (await response.json()) as { message?: unknown };
+    return typeof body.message === 'string' && body.message.trim() ? body.message : null;
+  } catch {
+    return null;
+  }
+}
+
+/** Returns the member-friendly message from an ApiError, or the fallback for anything else. */
+export function getApiErrorMessage(error: unknown, fallback: string): string {
+  return error instanceof ApiError ? error.message : fallback;
+}
+
+/**
  * Sends a JSON request to the backend and returns the parsed body.
  * Throws ApiError for network problems, 4xx responses and 5xx responses.
  */
@@ -32,6 +51,7 @@ export async function apiRequest<T>(path: string, init: RequestInit = {}): Promi
   let response: Response;
   try {
     response = await fetch(`${API_BASE_URL}${path}`, {
+      credentials: 'include',
       ...init,
       headers: {
         Accept: 'application/json',
@@ -55,9 +75,10 @@ export async function apiRequest<T>(path: string, init: RequestInit = {}): Promi
         response.status,
       );
     }
+    const serverMessage = await readServerMessage(response);
     throw new ApiError(
       'client',
-      'Your request could not be completed. Please check the form and try again.',
+      serverMessage ?? 'Your request could not be completed. Please check the form and try again.',
       response.status,
     );
   }

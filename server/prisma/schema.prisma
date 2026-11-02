@@ -34,6 +34,7 @@ enum ConsentType {
   TERMS
   PRIVACY
   COMMUNITY_GUIDELINES
+  FOUNDATIONAL_BELIEFS
   MARKETING
 }
 
@@ -68,21 +69,101 @@ enum ContactStatus {
   CLOSED
 }
 
+/// Ordinary member or platform administrator. New accounts are always MEMBER.
+enum MemberRole {
+  MEMBER
+  ADMIN
+}
+
+/// Sex as recorded for the member, following the platform's stated understanding of male and female.
+/// Treated as sensitive personal information and never shown publicly.
+enum Sex {
+  MALE
+  FEMALE
+}
+
+/// The affirmation the applicant made about their Christian journey during registration.
+enum ChristianJourney {
+  BORN_AGAIN
+  DESIRES_NEW_BIRTH
+}
+
 /// A member's global account. One account per person; communities are attached later.
+/// Sensitive fields (WhatsApp number, denomination, sex) are only returned to the account owner.
 model User {
-  id              String     @id @default(uuid()) @db.Uuid
-  email           String     @unique @db.VarChar(254)
-  status          UserStatus @default(PENDING_VERIFICATION)
-  emailVerifiedAt DateTime?  @db.Timestamptz(6)
-  createdAt       DateTime   @default(now()) @db.Timestamptz(6)
-  updatedAt       DateTime   @updatedAt @db.Timestamptz(6)
+  id                String           @id @default(uuid()) @db.Uuid
+  email             String           @unique @db.VarChar(254)
+  passwordHash      String           @db.VarChar(255)
+  firstName         String           @db.VarChar(60)
+  lastName          String           @db.VarChar(60)
+  whatsappNumber    String           @db.VarChar(20)
+  denomination      String           @db.VarChar(80)
+  denominationOther String?          @db.VarChar(120)
+  sex               Sex
+  christianJourney  ChristianJourney
+  role              MemberRole       @default(MEMBER)
+  status            UserStatus       @default(PENDING_VERIFICATION)
+  emailVerifiedAt   DateTime?        @db.Timestamptz(6)
+  failedLoginCount  Int              @default(0)
+  lockedUntil       DateTime?        @db.Timestamptz(6)
+  createdAt         DateTime         @default(now()) @db.Timestamptz(6)
+  updatedAt         DateTime         @updatedAt @db.Timestamptz(6)
 
   profile         Profile?
   consents        ConsentRecord[]
   privacyRequests PrivacyRequest[]
   auditLogs       AuditLog[]
+  sessions        Session[]
+  emailTokens     EmailVerificationToken[]
+  resetTokens     PasswordResetToken[]
 
   @@index([status])
+}
+
+/// A single-use email verification token. Only the SHA-256 hash of the token is stored.
+model EmailVerificationToken {
+  id        String    @id @default(uuid()) @db.Uuid
+  userId    String    @db.Uuid
+  tokenHash String    @unique @db.VarChar(64)
+  expiresAt DateTime  @db.Timestamptz(6)
+  usedAt    DateTime? @db.Timestamptz(6)
+  createdAt DateTime  @default(now()) @db.Timestamptz(6)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, createdAt])
+}
+
+/// A single-use password reset token. Only the SHA-256 hash of the token is stored.
+model PasswordResetToken {
+  id        String    @id @default(uuid()) @db.Uuid
+  userId    String    @db.Uuid
+  tokenHash String    @unique @db.VarChar(64)
+  expiresAt DateTime  @db.Timestamptz(6)
+  usedAt    DateTime? @db.Timestamptz(6)
+  createdAt DateTime  @default(now()) @db.Timestamptz(6)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, createdAt])
+}
+
+/// A login session. Each refresh token is stored only as a hash and is replaced on every refresh.
+/// replacedById links a rotated session to its successor, so reuse of an old token can be detected.
+model Session {
+  id               String    @id @default(uuid()) @db.Uuid
+  userId           String    @db.Uuid
+  refreshTokenHash String    @unique @db.VarChar(64)
+  expiresAt        DateTime  @db.Timestamptz(6)
+  revokedAt        DateTime? @db.Timestamptz(6)
+  replacedById     String?   @unique @db.Uuid
+  userAgent        String?   @db.VarChar(255)
+  createdAt        DateTime  @default(now()) @db.Timestamptz(6)
+  lastUsedAt       DateTime  @default(now()) @db.Timestamptz(6)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, revokedAt])
 }
 
 /// Public-facing details of a member. Each user has at most one profile.
