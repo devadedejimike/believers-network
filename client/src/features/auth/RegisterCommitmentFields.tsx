@@ -20,6 +20,9 @@ export function RegisterCommitmentFields() {
         <h2 id="register-beliefs-heading" className="text-lg font-semibold leading-[1.2] text-ink">
           Built on shared foundations
         </h2>
+        <p className="mt-2 inline-block rounded-full border border-line bg-canvas px-3 py-1 text-xs font-semibold text-ink">
+          Draft wording: not yet approved
+        </p>
         <p className="mt-3 text-sm leading-relaxed text-ink-muted">
           BELIEVERS NETWORK is a community for Christians who want to grow in their faith, serve their city and
           connect with others in their industry. Membership is for people who share these foundations and who

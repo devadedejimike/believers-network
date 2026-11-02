@@ -33,6 +33,12 @@ Server (`server/.env.example`)
 | `DATABASE_URL` | PostgreSQL connection string. Required. |
 | `CORS_ORIGINS` | Comma-separated list of frontend origins allowed to call the API. |
 | `TRUST_PROXY` | `true` only when running behind a trusted reverse proxy. |
+| `APP_PUBLIC_URL` | Public site address used in email links. |
+| `JWT_ACCESS_SECRET` | Signs access tokens. Use a long random value in production. |
+| `ACCESS_TOKEN_TTL_SECONDS`, `REFRESH_TOKEN_TTL_DAYS`, `EMAIL_VERIFICATION_TTL_HOURS`, `PASSWORD_RESET_TTL_MINUTES` | Token lifetimes. |
+| `REFRESH_COOKIE_SAME_SITE` | `strict` (default), `lax` or `none` for the refresh cookie. |
+| `EMAIL_PROVIDER`, `EMAIL_API_KEY`, `EMAIL_FROM` | Resend email delivery. All three must be set. If any is missing, the API reports that email was not sent and never simulates delivery. |
+| `ADMIN_EMAIL`, `ADMIN_PASSWORD`, `ADMIN_FIRST_NAME`, `ADMIN_LAST_NAME`, `ADMIN_WHATSAPP_NUMBER`, `ADMIN_SEX`, `ADMIN_CHRISTIAN_JOURNEY`, `ADMIN_DENOMINATION` | Used only by `npm run prisma:seed` to create or promote the first platform admin. Running it again is safe and never changes an existing password. |
 
 Client (`client/.env.example`)
 
@@ -47,11 +53,25 @@ No credentials are stored in the repository. Real values belong only in local `.
 
 - `GET /api/health` checks that the API can reach the database. Returns 503 if it cannot.
 - `POST /api/contact` submits the public contact form. Body: `name`, `email`, `topic` (`join`, `general`, `partnership`, `privacy`), `message` (10 to 2000 characters), `privacyConsent` (must be `true`), and an empty `website` honeypot. Returns `{ id, message }` with status 201. Limited to 5 submissions per hour per client.
+- `POST /api/auth/register` creates a member account and records consent to the Terms, Privacy Policy, Community Guidelines and foundational beliefs (draft wording). Body includes names, email, password, WhatsApp number, denomination, sex and journey.
+- `POST /api/auth/verify-email` confirms an email address from the emailed token. Tokens are single-use.
+- `POST /api/auth/resend-verification` and `PATCH /api/auth/email` (unverified members only) send or change the verification email.
+- `POST /api/auth/login`, `POST /api/auth/refresh`, `POST /api/auth/logout` manage sessions. Access tokens are held in memory; the refresh token is an httpOnly cookie that rotates on every use. Five failed logins lock the account for 15 minutes.
+- `POST /api/auth/forgot-password` and `POST /api/auth/reset-password` handle password reset. A successful reset signs out every session.
+- `GET /api/auth/me` returns the signed-in member.
 - `GET /api/docs` serves Swagger documentation outside production.
 
 ## Database
 
 The schema lives in `server/prisma/schema.prisma` with an initial migration in `server/prisma/migrations/`. It has not been applied to any database yet. Applying it needs a reachable PostgreSQL instance and a `DATABASE_URL`.
+
+## Phase 2 scope (accounts)
+
+- Registration, email verification, sign-in, sign-out, password reset and change of unverified email address.
+- Protected member area that requires a verified email.
+- Denomination (starter list, with "Other" for free text) is information only and grants no permission or leadership.
+- Platform admin is created by the seed script. The admin role is separate from organisational executive roles.
+- Statement of faith, membership agreement, community guidelines and sex-related wording are marked draft wording and are not approved.
 
 ## Phase 1 scope
 
@@ -63,7 +83,9 @@ The schema lives in `server/prisma/schema.prisma` with an initial migration in `
 
 ## Limitations
 
-- No member sign-in or accounts yet. The sign-in page is a placeholder.
+- Email delivery depends on Resend being configured. Without `EMAIL_PROVIDER`, `EMAIL_API_KEY` and `EMAIL_FROM`, verification and reset emails are not sent and the app says so.
+- Accounts, sessions and the seed script have been type-checked and built but not run against a live database or live Resend account.
+- Profiles, photo upload, geography, communities, membership agreement versioning and moderation are not built yet.
 - Contact submissions can only be saved once a PostgreSQL database is connected. Until then the API cannot start successfully.
 - The database schema has not been run against a live database. End-to-end testing waits for a real PostgreSQL URL.
 - Bolt's preview cannot run the client and server together with a database. Test the full flow on your own machine or hosting.

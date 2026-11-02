@@ -1,16 +1,15 @@
 /** Mirrors the server's list. Change both together. */
 export const DENOMINATIONS = [
-  'Anglican',
-  'Assemblies of God',
-  'Baptist',
   'Catholic',
-  'Church of Christ',
-  'Lutheran',
+  'Anglican',
+  'Baptist',
   'Methodist',
-  'Non-denominational',
+  'Presbyterian',
   'Pentecostal',
-  'Presbyterian or Reformed',
-  'Seventh-day Adventist',
+  'Evangelical',
+  'Redeemed Christian Church of God',
+  'Living Faith Church',
+  'Deeper Life Bible Church',
   'Other',
 ] as const;
 
