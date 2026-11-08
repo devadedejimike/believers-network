@@ -116,6 +116,15 @@ model User {
   sessions        Session[]
   emailTokens     EmailVerificationToken[]
   resetTokens     PasswordResetToken[]
+  chapterMemberships  ChapterMembership[]
+  industryMemberships IndustryMembership[]
+  memberSkills        MemberSkill[]
+  experiences         Experience[]
+  policyAcceptances   PolicyAcceptance[]
+  filedReports        ModerationReport[] @relation("ReportReporter")
+  reviewedReports     ModerationReport[] @relation("ReportReviewer")
+  filedAppeals        ModerationAppeal[]  @relation("AppealAppellant")
+  reviewedAppeals     ModerationAppeal[]  @relation("AppealReviewer")
 
   @@index([status])
 }
@@ -244,4 +253,289 @@ model ContactSubmission {
   updatedAt        DateTime      @updatedAt @db.Timestamptz(6)
 
   @@index([status, createdAt])
+}
+
+// ---------------------------------------------------------------------------
+// Phase 2: Geography, chapters, industry communities, memberships, skills.
+// ---------------------------------------------------------------------------
+
+/// Levels in the configurable geography hierarchy: Global > Continent > Country > State > Region.
+enum GeoUnitType {
+  GLOBAL
+  CONTINENT
+  COUNTRY
+  STATE
+  REGION
+}
+
+/// A node in the geography tree. Each node has at most one parent, so the hierarchy is configurable
+/// without hardcoding levels. Seeded with Global, Africa, Nigeria, Oyo State, Ibadan Region, Lagos State.
+model GeoUnit {
+  id        String      @id @default(uuid()) @db.Uuid
+  name      String      @db.VarChar(120)
+  type      GeoUnitType
+  parentId  String?     @db.Uuid
+  createdAt DateTime    @default(now()) @db.Timestamptz(6)
+
+  parent    GeoUnit?    @relation("GeoUnitHierarchy", fields: [parentId], references: [id], onDelete: Restrict)
+  children  GeoUnit[]   @relation("GeoUnitHierarchy")
+  chapters  Chapter[]
+
+  @@unique([name, type, parentId])
+  @@index([parentId])
+}
+
+/// A local chapter within a geography unit. Members join a chapter to participate locally.
+model Chapter {
+  id        String    @id @default(uuid()) @db.Uuid
+  name      String    @db.VarChar(120)
+  geoUnitId String    @db.Uuid
+  createdAt DateTime  @default(now()) @db.Timestamptz(6)
+  updatedAt DateTime  @updatedAt @db.Timestamptz(6)
+
+  geoUnit      GeoUnit          @relation(fields: [geoUnitId], references: [id], onDelete: Cascade)
+  memberships  ChapterMembership[]
+
+  @@unique([name, geoUnitId])
+  @@index([geoUnitId])
+}
+
+/// Status of a member's relationship to a chapter.
+enum ChapterMembershipStatus {
+  ACTIVE
+  LEFT
+  REMOVED
+}
+
+/// A member's membership in a chapter. One active membership per chapter per member.
+model ChapterMembership {
+  id        String                 @id @default(uuid()) @db.Uuid
+  userId    String                 @db.Uuid
+  chapterId String                 @db.Uuid
+  status    ChapterMembershipStatus @default(ACTIVE)
+  joinedAt  DateTime               @default(now()) @db.Timestamptz(6)
+  leftAt    DateTime?              @db.Timestamptz(6)
+
+  user    User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  chapter Chapter @relation(fields: [chapterId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, chapterId, status])
+  @@index([userId])
+  @@index([chapterId])
+}
+
+/// Industry communities members can join to connect with peers in their field.
+model IndustryCommunity {
+  id          String   @id @default(uuid()) @db.Uuid
+  name        String   @unique @db.VarChar(120)
+  slug        String   @unique @db.VarChar(120)
+  description String?  @db.VarChar(2000)
+  createdAt   DateTime @default(now()) @db.Timestamptz(6)
+  updatedAt   DateTime @updatedAt @db.Timestamptz(6)
+
+  memberships IndustryMembership[]
+}
+
+/// Status of a member's relationship to an industry community.
+enum IndustryMembershipStatus {
+  ACTIVE
+  LEFT
+  REMOVED
+}
+
+/// A member's membership in an industry community. One active membership per community per member.
+model IndustryMembership {
+  id         String                   @id @default(uuid()) @db.Uuid
+  userId     String                   @db.Uuid
+  communityId String                  @db.Uuid
+  status     IndustryMembershipStatus @default(ACTIVE)
+  joinedAt   DateTime                 @default(now()) @db.Timestamptz(6)
+  leftAt     DateTime?                @db.Timestamptz(6)
+
+  user      User              @relation(fields: [userId], references: [id], onDelete: Cascade)
+  community IndustryCommunity @relation(fields: [communityId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, communityId, status])
+  @@index([userId])
+  @@index([communityId])
+}
+
+/// A skill a member has added to their profile. Free text, validated for length only.
+model Skill {
+  id     String @id @default(uuid()) @db.Uuid
+  name   String @unique @db.VarChar(80)
+
+  memberSkills MemberSkill[]
+}
+
+/// A member's skill at a proficiency level.
+enum SkillProficiency {
+  BEGINNER
+  INTERMEDIATE
+  ADVANCED
+}
+
+/// Join table for member skills. A member can list the same skill only once.
+model MemberSkill {
+  id           String            @id @default(uuid()) @db.Uuid
+  userId       String            @db.Uuid
+  skillId      String            @db.Uuid
+  proficiency  SkillProficiency  @default(INTERMEDIATE)
+  createdAt    DateTime          @default(now()) @db.Timestamptz(6)
+
+  user  User  @relation(fields: [userId], references: [id], onDelete: Cascade)
+  skill Skill @relation(fields: [skillId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, skillId])
+  @@index([userId])
+}
+
+/// A member's professional or ministry experience entry, shown on their profile.
+model Experience {
+  id          String    @id @default(uuid()) @db.Uuid
+  userId      String    @db.Uuid
+  title       String    @db.VarChar(120)
+  organization String?  @db.VarChar(120)
+  description String?   @db.VarChar(2000)
+  startDate   DateTime? @db.Timestamptz(6)
+  endDate     DateTime? @db.Timestamptz(6)
+  isCurrent   Boolean   @default(false)
+  createdAt   DateTime  @default(now()) @db.Timestamptz(6)
+  updatedAt   DateTime  @updatedAt @db.Timestamptz(6)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+}
+
+// ---------------------------------------------------------------------------
+// Phase 3: Membership agreement versioning and moderation.
+// ---------------------------------------------------------------------------
+
+/// A versioned policy document. The current draft is marked with status DRAFT.
+/// When a new version is published, members must re-accept before continuing.
+enum PolicyDocumentType {
+  MEMBERSHIP_AGREEMENT
+  STATEMENT_OF_FAITH
+  COMMUNITY_GUIDELINES
+  FOUNDATIONAL_BELIEFS
+}
+
+enum PolicyDocumentStatus {
+  DRAFT
+  PUBLISHED
+  RETIRED
+}
+
+/// A version of a policy document. Each version is immutable once published.
+/// Members accept a specific version, recorded in PolicyAcceptance.
+model PolicyDocument {
+  id        String               @id @default(uuid()) @db.Uuid
+  type      PolicyDocumentType
+  version   String               @db.VarChar(20)
+  title     String               @db.VarChar(200)
+  body      String               @db.Text
+  status    PolicyDocumentStatus @default(DRAFT)
+  createdAt DateTime             @default(now()) @db.Timestamptz(6)
+  publishedAt DateTime?          @db.Timestamptz(6)
+
+  acceptances PolicyAcceptance[]
+
+  @@unique([type, version])
+  @@index([type, status])
+}
+
+/// Records that a member accepted a specific version of a policy document.
+/// When a new version is published, members without an acceptance of that version
+/// must re-accept before accessing member features.
+model PolicyAcceptance {
+  id          String   @id @default(uuid()) @db.Uuid
+  userId      String   @db.Uuid
+  policyId    String   @db.Uuid
+  acceptedAt  DateTime @default(now()) @db.Timestamptz(6)
+
+  user   User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  policy PolicyDocument @relation(fields: [policyId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, policyId])
+  @@index([userId])
+}
+
+/// The type of entity a report refers to.
+enum ReportEntityType {
+  MEMBER
+  CHAPTER
+  INDUSTRY_COMMUNITY
+  CONTENT
+}
+
+/// The status of a moderation report.
+enum ReportStatus {
+  PENDING
+  UNDER_REVIEW
+  RESOLVED
+  DISMISSED
+  ESCALATED
+}
+
+/// The outcome applied when a report is resolved.
+enum ReportOutcome {
+  NONE
+  WARNING
+  TEMPORARY_SUSPENSION
+  PERMANENT_SUSPENSION
+  DELETION
+  DISMISSED
+}
+
+/// A moderation report filed by a member or generated by the system.
+/// No enforcement action is taken automatically from unverified reports.
+model ModerationReport {
+  id              String           @id @default(uuid()) @db.Uuid
+  reporterId      String?          @db.Uuid
+  entityType      ReportEntityType
+  entityId        String           @db.VarChar(64)
+  reason          String           @db.VarChar(2000)
+  status          ReportStatus     @default(PENDING)
+  outcome         ReportOutcome    @default(NONE)
+  reviewedById    String?          @db.Uuid
+  reviewedAt      DateTime?        @db.Timestamptz(6)
+  reviewNotes     String?          @db.Text
+  suspensionUntil DateTime?        @db.Timestamptz(6)
+  createdAt       DateTime         @default(now()) @db.Timestamptz(6)
+  updatedAt       DateTime         @updatedAt @db.Timestamptz(6)
+
+  reporter   User? @relation("ReportReporter", fields: [reporterId], references: [id], onDelete: SetNull)
+  reviewer   User? @relation("ReportReviewer", fields: [reviewedById], references: [id], onDelete: SetNull)
+  appeal     ModerationAppeal?
+
+  @@index([status, createdAt])
+  @@index([entityType, entityId])
+}
+
+/// The status of an appeal against a moderation decision.
+enum AppealStatus {
+  PENDING
+  APPROVED
+  DENIED
+}
+
+/// A member's appeal against a moderation outcome. The original report is linked,
+/// and the appeal is reviewed independently by another administrator.
+model ModerationAppeal {
+  id          String       @id @default(uuid()) @db.Uuid
+  reportId    String       @unique @db.Uuid
+  appellantId String       @db.Uuid
+  reason      String       @db.VarChar(2000)
+  status      AppealStatus @default(PENDING)
+  reviewedById String?     @db.Uuid
+  reviewedAt  DateTime?    @db.Timestamptz(6)
+  decisionNotes String?    @db.Text
+  createdAt   DateTime     @default(now()) @db.Timestamptz(6)
+
+  report    ModerationReport @relation(fields: [reportId], references: [id], onDelete: Cascade)
+  appellant User             @relation("AppealAppellant", fields: [appellantId], references: [id], onDelete: Cascade)
+  reviewer  User?            @relation("AppealReviewer", fields: [reviewedById], references: [id], onDelete: SetNull)
+
+  @@index([status])
 }
