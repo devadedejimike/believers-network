@@ -29,8 +29,8 @@ export function FormAlert({ tone, children }: FormAlertProps) {
   );
 }
 
-/** Field-level validation message, linked to its input through the given id. */
-export function FieldError({ id, message }: { id: string; message?: string }) {
+/** Field-level validation message, linked to its input through the given id when one is available. */
+export function FieldError({ id, message }: { id?: string; message?: string }) {
   if (!message) return null;
   return (
     <p id={id} className="mt-2 text-sm text-red-700 dark:text-red-400">

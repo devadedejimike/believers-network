@@ -20,6 +20,8 @@ import { VerifyEmailPage } from '@/pages/VerifyEmailPage';
 import { ForgotPasswordPage } from '@/pages/ForgotPasswordPage';
 import { ResetPasswordPage } from '@/pages/ResetPasswordPage';
 import { MemberHomePage } from '@/pages/MemberHomePage';
+import { MemberProfilePage } from '@/pages/MemberProfilePage';
+import { ProfileOnboarding } from '@/features/profiles/ProfileOnboarding';
 import { AuthProvider } from '@/features/auth/AuthProvider';
 import { RequireAuth } from '@/features/auth/RequireAuth';
 
@@ -54,6 +56,22 @@ export default function App() {
             element={
               <RequireAuth>
                 <MemberHomePage />
+              </RequireAuth>
+            }
+          />
+          <Route
+            path="member/profile"
+            element={
+              <RequireAuth>
+                <MemberProfilePage />
+              </RequireAuth>
+            }
+          />
+          <Route
+            path="member/onboarding"
+            element={
+              <RequireAuth>
+                <ProfileOnboarding />
               </RequireAuth>
             }
           />

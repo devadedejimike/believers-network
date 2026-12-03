@@ -7,6 +7,7 @@ import { PrismaModule } from './prisma/prisma.module';
 import { HealthModule } from './health/health.module';
 import { ContactModule } from './contact/contact.module';
 import { AuthModule } from './auth/auth.module';
+import { ProfilesModule } from './profiles/profiles.module';
 
 /**
  * Root module. Loads and validates configuration, sets the default rate limit
@@ -26,6 +27,7 @@ import { AuthModule } from './auth/auth.module';
     HealthModule,
     ContactModule,
     AuthModule,
+    ProfilesModule,
   ],
   providers: [
     {
